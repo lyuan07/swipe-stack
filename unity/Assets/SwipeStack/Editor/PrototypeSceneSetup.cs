@@ -40,7 +40,8 @@ namespace SwipeStack.Editor
 
             ValidateScene();
             ValidateInteractionCore();
-            Debug.Log("SWIPE_STACK_VALIDATION_PASSED: scene and interaction core are valid.");
+            ValidatePlayLoopCore();
+            Debug.Log("SWIPE_STACK_VALIDATION_PASSED: scene, interaction core, and play-loop core are valid.");
         }
 
         public static void BuildMacPrototype()
@@ -130,6 +131,31 @@ namespace SwipeStack.Editor
             if (input.Move(7, 360f, 350f).Count != 3 || board.GetTile(new BoardCell(3, 0)) != 1)
             {
                 throw new InvalidOperationException("The selected tile did not traverse three cells.");
+            }
+        }
+
+        private static void ValidatePlayLoopCore()
+        {
+            var board = new SwipeBoard(3, 4);
+            board.SetTile(new BoardCell(0, 0), 1);
+            board.SetTile(new BoardCell(1, 0), 1);
+            board.SetTile(new BoardCell(2, 0), 1);
+
+            var result = BoardResolver.Resolve(board);
+            if (result.TotalCleared != 3 || result.Score != 30)
+            {
+                throw new InvalidOperationException("A direct three-tile match did not resolve correctly.");
+            }
+
+            if (!StackRaiser.TryRaise(board, new[] { 1, 2, 3 }))
+            {
+                throw new InvalidOperationException("An empty board did not accept a new bottom row.");
+            }
+
+            board.SetTile(new BoardCell(0, board.Height - 1), 5);
+            if (StackRaiser.TryRaise(board, new[] { 2, 3, 4 }))
+            {
+                throw new InvalidOperationException("An occupied top row did not stop the stack.");
             }
         }
     }

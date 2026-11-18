@@ -1,0 +1,17 @@
+# Build log — 2026-11-18 — Swipe Stack — first playable loop
+
+- **Status:** Verified for deterministic rules, Unity compilation, desktop rendering, automatic row rising, and Android packaging. The new gameplay build has not been tested on a physical phone.
+- **Customer/problem and hypothesis:** Direct movement worked on the user's Android phone. Adding the smallest recognizable rising-stack loop will show whether the interaction supports the game rather than only a board sandbox.
+- **What changed:** Added horizontal and vertical match detection, clearing, gravity, chain waves, scoring, timed and manual row rising, top-out detection, game over, and reset. Unity displays score and the next-rise countdown. The new rules remain independent of Unity.
+- **What was requested but not shipped:** Clears and falling are not animated, and the player cannot move blocks during instant resolution. There is no top-out grace period, speed curve, combo bonus, sound, haptics, local best score, CPU opponent, garbage attack, online play, progression, or production art.
+- **Decision/tradeoffs (and why):** Implemented an immediate deterministic resolver before the more faithful asynchronous timing model. This makes the complete loop testable without mixing animation timing into board rules, but it postpones the most distinctive chain-play behavior.
+- **Human work/time:** The user tested the first Android input build and reported, "Movement works." Other human time was not measured.
+- **Agent work/time:** Not measured.
+- **Model/API costs, infra costs, other:** Not measured. No paid infrastructure was added.
+- **Tests actually run/results:** The dependency-free suite passed 16/16 specifications, including direct swaps, horizontal and vertical clears, gravity, a two-wave chain, row raising, and top-out rejection. Unity import, compilation, scene generation, build settings, and editor-side play-loop validation passed. The macOS player rendered the score, countdown, controls, and board; visual QA observed an automatic row rise and timer reset. Android packaging produced a 13 MB ARM64 APK with SHA-256 `cdcb2eeed60bb922a97e9708cb5f7844b0db5d8584e0751b8537f418693a90da`.
+- **What failed/rework/risks:** No new compile or packaging failure occurred. The important product risk is fidelity: instant resolution removes the opportunity to manipulate blocks while earlier matches fall, which is central to high-level chain play. The newly built APK still needs a physical-phone gameplay test.
+- **Business/user effect and baseline:** Not measured. This is the first recognizable game loop, not evidence of demand, retention, or comparative preference.
+- **Evidence (commits/PR/issues/screenshots/user feedback):** Local source, passing test and build logs, desktop visual QA, the ignored APK hash above, and the user's movement confirmation. Commit, private remote, and Notion update are pending.
+- **Confidentiality/publishing limits:** Private by default. Do not use Pokémon, Nintendo, Puzzle League, Panel de Pon, or Tetris assets or branding. Do not commit APKs, Unity caches, or device logs.
+- **Next smallest experiment:** Install this gameplay APK on the same phone. Verify matches, gravity, score, automatic and manual rising, reset, top-out, and whether six seconds feels rushed. Record control or comprehension failures before adding animation.
+- **Notion scorecard updated?** No. Update after the source commit is created and the saved page can be re-fetched.

@@ -15,7 +15,8 @@ Let a player manipulate a block directly with one finger. The game must not requ
 7. Empty or locked cells cannot begin a gesture.
 8. A locked neighboring cell blocks the drag path.
 9. Additional pointers are ignored until the active gesture ends.
-10. Releasing or cancelling the active pointer clears the selection.
+10. Releasing the active pointer clears the selection and resolves matches. Cancelling clears the selection without resolving.
+11. The automatic rise timer pauses during an active gesture. Raising the stack cancels any selection before the board moves.
 
 ## Acceptance checks
 
@@ -30,8 +31,10 @@ Let a player manipulate a block directly with one finger. The game must not requ
 ## Not yet specified
 
 - Whether settled blocks remain draggable while matches elsewhere are clearing.
-- How a selected block behaves when its row rises during a gesture.
 - Haptic and audio feedback tuning.
 - Accessibility alternatives to drag input.
-- Match, gravity, chain, and rising-stack rules.
+
+## Current resolution behavior
+
+Matches, falling, and chains resolve immediately after release or a row rise. The player cannot move blocks during that instant resolution. This is a deliberate prototype simplification, not the final Puzzle League-style timing model.
 

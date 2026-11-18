@@ -13,6 +13,11 @@ var specs = new (string Name, Action Run)[]
     ("locked cells block selection and swaps", LockedCellsBlockInteraction),
     ("unrelated pointers are ignored", UnrelatedPointersAreIgnored),
     ("ending the gesture clears selection", EndingGestureClearsSelection),
+    ("horizontal matches clear and score", HorizontalMatchesClearAndScore),
+    ("vertical matches clear and gravity compacts", VerticalMatchesClearAndGravityCompacts),
+    ("falling blocks create scored chains", FallingBlocksCreateScoredChains),
+    ("a new row raises the stack", NewRowRaisesTheStack),
+    ("an occupied top row ends the raise", OccupiedTopRowEndsTheRaise),
 };
 
 var failures = 0;
@@ -136,6 +141,84 @@ static void EndingGestureClearsSelection()
     Expect(input.End(7), "The active pointer should end its gesture.");
     Expect(!input.IsDragging, "The controller must not remain active after release.");
     Expect(input.SelectedCell is null, "Selection must clear after release.");
+}
+
+static void HorizontalMatchesClearAndScore()
+{
+    var board = new SwipeBoard(4, 4);
+    board.SetTile(new BoardCell(0, 0), 1);
+    board.SetTile(new BoardCell(1, 0), 1);
+    board.SetTile(new BoardCell(2, 0), 1);
+    board.SetTile(new BoardCell(0, 1), 4);
+    board.SetTile(new BoardCell(1, 1), 5);
+
+    var result = BoardResolver.Resolve(board);
+
+    Expect(result.TotalCleared == 3, "Expected three horizontally matched tiles to clear.");
+    Expect(result.ChainDepth == 1, "A direct match must count as one resolution wave.");
+    Expect(result.Score == 30, "Three tiles in the first wave must score 30 points.");
+    Expect(board.GetTile(new BoardCell(0, 0)) == 4, "Gravity must drop the first remaining tile.");
+    Expect(board.GetTile(new BoardCell(1, 0)) == 5, "Gravity must drop the second remaining tile.");
+}
+
+static void VerticalMatchesClearAndGravityCompacts()
+{
+    var board = new SwipeBoard(4, 5);
+    board.SetTile(new BoardCell(0, 0), 2);
+    board.SetTile(new BoardCell(0, 1), 2);
+    board.SetTile(new BoardCell(0, 2), 2);
+    board.SetTile(new BoardCell(0, 3), 4);
+
+    var result = BoardResolver.Resolve(board);
+
+    Expect(result.TotalCleared == 3, "Expected three vertically matched tiles to clear.");
+    Expect(board.GetTile(new BoardCell(0, 0)) == 4, "The tile above a vertical match must fall to the bottom.");
+    Expect(board.GetTile(new BoardCell(0, 1)) == SwipeBoard.EmptyTile, "Cells above the compacted column must be empty.");
+}
+
+static void FallingBlocksCreateScoredChains()
+{
+    var board = new SwipeBoard(3, 6);
+    board.SetTile(new BoardCell(0, 0), 2);
+    board.SetTile(new BoardCell(0, 1), 1);
+    board.SetTile(new BoardCell(0, 2), 1);
+    board.SetTile(new BoardCell(0, 3), 1);
+    board.SetTile(new BoardCell(0, 4), 2);
+    board.SetTile(new BoardCell(0, 5), 2);
+
+    var result = BoardResolver.Resolve(board);
+
+    Expect(result.TotalCleared == 6, "Both waves must clear six tiles in total.");
+    Expect(result.ChainDepth == 2, "The falling tiles must produce a two-wave chain.");
+    Expect(result.Score == 90, "The first wave scores 30 and the second wave scores 60.");
+    Expect(board.GetTile(new BoardCell(0, 0)) == SwipeBoard.EmptyTile, "The chained column must finish empty.");
+}
+
+static void NewRowRaisesTheStack()
+{
+    var board = new SwipeBoard(3, 4);
+    board.SetTile(new BoardCell(0, 0), 4);
+    board.SetTile(new BoardCell(1, 0), 5);
+    board.SetTile(new BoardCell(2, 0), 1);
+
+    var raised = StackRaiser.TryRaise(board, new[] { 1, 2, 3 });
+
+    Expect(raised, "A stack with an empty top row must rise.");
+    Expect(board.GetTile(new BoardCell(0, 0)) == 1, "The new row must occupy the bottom.");
+    Expect(board.GetTile(new BoardCell(1, 0)) == 2, "The complete new row must be copied.");
+    Expect(board.GetTile(new BoardCell(0, 1)) == 4, "The previous bottom row must move up one cell.");
+}
+
+static void OccupiedTopRowEndsTheRaise()
+{
+    var board = new SwipeBoard(3, 4);
+    board.SetTile(new BoardCell(1, 3), 5);
+
+    var raised = StackRaiser.TryRaise(board, new[] { 1, 2, 3 });
+
+    Expect(!raised, "A stack with an occupied top row must not rise.");
+    Expect(board.GetTile(new BoardCell(1, 3)) == 5, "A rejected raise must leave the board unchanged.");
+    Expect(board.GetTile(new BoardCell(0, 0)) == SwipeBoard.EmptyTile, "A rejected raise must not add a bottom row.");
 }
 
 static (SwipeBoard Board, DragInteractionController Input) CreateRowBoard()

@@ -10,6 +10,7 @@ namespace SwipeStack.Unity
         private const int Rows = 12;
         private const int FilledRows = 7;
         private const int MousePointerId = -1;
+        private const float RiseIntervalSeconds = 6f;
 
         private static readonly Color[] TileColors =
         {
@@ -27,6 +28,10 @@ namespace SwipeStack.Unity
         private GUIStyle _tileStyle;
         private GUIStyle _statusStyle;
         private GUIStyle _titleStyle;
+        private System.Random _random;
+        private float _riseElapsed;
+        private int _score;
+        private bool _gameOver;
 
         private void Awake()
         {
@@ -36,9 +41,20 @@ namespace SwipeStack.Unity
 
         private void Update()
         {
-            if (Input.touchCount > 0)
+            if (!_gameOver && Input.touchCount > 0)
             {
                 ProcessTouch(Input.GetTouch(0));
+            }
+
+            if (_gameOver || _interaction.IsDragging)
+            {
+                return;
+            }
+
+            _riseElapsed += Time.deltaTime;
+            if (_riseElapsed >= RiseIntervalSeconds)
+            {
+                RaiseStack();
             }
         }
 
@@ -52,7 +68,9 @@ namespace SwipeStack.Unity
             DrawSolidRect(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.045f, 0.065f, 0.11f));
 
             GUI.Label(new Rect(16f, 14f, Screen.width - 32f, 40f), "Swipe Stack", _titleStyle);
-            GUI.Label(new Rect(16f, 54f, Screen.width - 32f, 28f), _status, _statusStyle);
+            var riseRemaining = Mathf.Max(0f, RiseIntervalSeconds - _riseElapsed);
+            GUI.Label(new Rect(16f, 50f, Screen.width - 32f, 24f), "Score " + _score + "  •  Rise " + Mathf.CeilToInt(riseRemaining), _statusStyle);
+            GUI.Label(new Rect(16f, 72f, Screen.width - 32f, 24f), _status, _statusStyle);
 
             DrawSolidRect(
                 new Rect(boardRect.x - 6f, boardRect.y - 6f, boardRect.width + 12f, boardRect.height + 12f),
@@ -73,11 +91,20 @@ namespace SwipeStack.Unity
                 }
             }
 
-            var buttonWidth = Mathf.Min(180f, Screen.width - 32f);
-            if (GUI.Button(new Rect((Screen.width - buttonWidth) * 0.5f, boardRect.yMax + 16f, buttonWidth, 42f), "Reset board"))
+            var gap = 8f;
+            var buttonWidth = (boardRect.width - gap) * 0.5f;
+            if (GUI.Button(new Rect(boardRect.x, boardRect.yMax + 14f, buttonWidth, 42f), "Reset"))
             {
                 ResetBoard();
             }
+
+            var previousEnabled = GUI.enabled;
+            GUI.enabled = !_gameOver;
+            if (GUI.Button(new Rect(boardRect.x + buttonWidth + gap, boardRect.yMax + 14f, buttonWidth, 42f), "Raise row"))
+            {
+                RaiseStack();
+            }
+            GUI.enabled = previousEnabled;
         }
 
         private void DrawCell(BoardCell cell, Rect cellRect)
@@ -136,7 +163,7 @@ namespace SwipeStack.Unity
 
         private void ProcessGuiMouse(Event guiEvent)
         {
-            if (Input.touchCount > 0 || guiEvent.button != 0)
+            if (_gameOver || Input.touchCount > 0 || guiEvent.button != 0)
             {
                 return;
             }
@@ -189,7 +216,11 @@ namespace SwipeStack.Unity
             }
             else if (_interaction.End(pointerId))
             {
-                _status = "Released";
+                var result = ResolveBoard();
+                if (result.TotalCleared == 0)
+                {
+                    _status = "No match";
+                }
             }
         }
 
@@ -203,18 +234,77 @@ namespace SwipeStack.Unity
         private Rect GetBoardRect()
         {
             var availableWidth = Mathf.Max(120f, Screen.width - 32f);
-            var availableHeight = Mathf.Max(240f, Screen.height - 170f);
+            var availableHeight = Mathf.Max(240f, Screen.height - 220f);
             var cellSize = Mathf.Floor(Mathf.Min(availableWidth / Columns, availableHeight / Rows));
             var width = cellSize * Columns;
             var height = cellSize * Rows;
             var x = (Screen.width - width) * 0.5f;
-            var y = Mathf.Max(90f, (Screen.height - height) * 0.5f - 10f);
+            var y = Mathf.Max(104f, (Screen.height - height) * 0.5f - 10f);
             return new Rect(x, y, width, height);
+        }
+
+        private void RaiseStack()
+        {
+            _interaction.Cancel();
+            if (!StackRaiser.TryRaise(_board, CreateBottomRow()))
+            {
+                _gameOver = true;
+                _status = "Game over • reset to retry";
+                return;
+            }
+
+            _riseElapsed = 0f;
+            var result = ResolveBoard();
+            if (result.TotalCleared == 0)
+            {
+                _status = "Stack rose";
+            }
+        }
+
+        private ResolutionResult ResolveBoard()
+        {
+            var result = BoardResolver.Resolve(_board);
+            _score += result.Score;
+
+            if (result.ChainDepth > 1)
+            {
+                _status = result.ChainDepth + "× chain • +" + result.Score;
+            }
+            else if (result.TotalCleared > 0)
+            {
+                _status = "Cleared " + result.TotalCleared + " • +" + result.Score;
+            }
+
+            return result;
+        }
+
+        private int[] CreateBottomRow()
+        {
+            var row = new int[Columns];
+            for (var column = 0; column < Columns; column += 1)
+            {
+                int candidate;
+                do
+                {
+                    candidate = _random.Next(1, TileColors.Length);
+                }
+                while ((column >= 2 && row[column - 1] == candidate && row[column - 2] == candidate) ||
+                       (_board.GetTile(new BoardCell(column, 0)) == candidate &&
+                        _board.GetTile(new BoardCell(column, 1)) == candidate));
+
+                row[column] = candidate;
+            }
+
+            return row;
         }
 
         private void ResetBoard()
         {
             _board = new SwipeBoard(Columns, Rows);
+            _random = new System.Random(7421);
+            _score = 0;
+            _riseElapsed = 0f;
+            _gameOver = false;
             for (var row = 0; row < FilledRows; row += 1)
             {
                 for (var column = 0; column < Columns; column += 1)
@@ -226,7 +316,7 @@ namespace SwipeStack.Unity
             var boardRect = GetBoardRect();
             var cellSize = boardRect.width / Columns;
             _interaction = new DragInteractionController(_board, cellSize, cellSize);
-            _status = "Ready";
+            _status = "Drag blocks to match 3";
         }
 
         private void EnsureStyles()
