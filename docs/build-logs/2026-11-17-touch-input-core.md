@@ -11,8 +11,8 @@
 - **Tests actually run/results:** The offline C# executable specification suite passed 11/11 cases. JavaScript syntax validation passed. Browser QA at a 390×844 viewport confirmed that a horizontal drag moved the selected block through four cells and that a vertical drag left the row unchanged. The layout fit the mobile viewport without scrolling. Physical-phone touch feel remains unverified.
 - **What failed/rework/risks:** The first .NET run tried to write outside the workspace and contact NuGet. The test script now uses a temporary writable CLI home and an offline NuGet configuration. A nullable-cell comparison failed compilation and was corrected by adding value equality operators. Unity is unavailable locally. GitHub CLI authentication is expired, so the repository has not been created or pushed remotely. Physical-phone touch feel is not verified.
 - **Business/user effect and baseline:** Not measured
-- **Evidence (commits/PR/issues/screenshots/user feedback):** Local source, executable specification output, and browser QA. Commit and remote URL pending.
+- **Evidence (commits/PR/issues/screenshots/user feedback):** Local commit `fdaeef1`, executable specification output, browser QA, and the verified [Notion project record](https://app.notion.com/p/41b1a8cbee9381818054c16c66cde10e). Private GitHub remote pending authorization.
 - **Confidentiality/publishing limits:** Private by default. Do not use Pokémon or Nintendo assets or branding.
 - **Next smallest experiment:** Run the automated checks, inspect the browser sandbox, then test the gesture on a physical phone before implementing matching rules.
-- **Notion scorecard updated?** No — update only after verified results are available.
+- **Notion scorecard updated?** Yes — re-fetched after the write. Status is `In progress`, priority is `Next`, and the page distinguishes the verified interaction slice from unverified Unity, phone, player, cost, and operating evidence.
 
