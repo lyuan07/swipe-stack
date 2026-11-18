@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111522" />
+    <title>Swipe Stack Touch Sandbox</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header>
+        <p class="eyebrow">Touch sandbox</p>
+        <h1>Swipe Stack</h1>
+        <p class="instructions">Press a block and drag it left or right. Keep dragging to move through several cells.</p>
+      </header>
+
+      <section class="board-frame" aria-label="Swipe Stack board">
+        <div id="board" class="board"></div>
+      </section>
+
+      <footer>
+        <p id="status" class="status" aria-live="polite">Ready</p>
+        <button id="reset" type="button">Reset board</button>
+      </footer>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
+

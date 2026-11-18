@@ -1,0 +1,10 @@
+bin/
+obj/
+Library/
+Temp/
+Logs/
+UserSettings/
+.DS_Store
+*.user
+*.suo
+
