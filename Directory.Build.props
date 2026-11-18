@@ -3,6 +3,9 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <BaseOutputPath>bin~/</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj~/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>obj~/</MSBuildProjectExtensionsPath>
   </PropertyGroup>
 </Project>
 

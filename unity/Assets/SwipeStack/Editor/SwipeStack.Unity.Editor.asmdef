@@ -1,0 +1,12 @@
+{
+  "name": "SwipeStack.Unity.Editor",
+  "rootNamespace": "SwipeStack.Editor",
+  "references": [
+    "SwipeStack.Core",
+    "SwipeStack.Unity.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

@@ -1,0 +1,8 @@
+{
+  "name": "SwipeStack.Unity.Runtime",
+  "rootNamespace": "SwipeStack.Unity",
+  "references": [
+    "SwipeStack.Core"
+  ],
+  "autoReferenced": true
+}

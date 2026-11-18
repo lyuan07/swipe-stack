@@ -1,10 +1,16 @@
 bin/
 obj/
+bin~/
+obj~/
 Library/
 Temp/
 Logs/
 UserSettings/
+Builds/
+MemoryCaptures/
+Recordings/
 .DS_Store
 *.user
 *.suo
+*.utmp
 
