@@ -152,10 +152,18 @@ namespace SwipeStack.Editor
                 throw new InvalidOperationException("An empty board did not accept a new bottom row.");
             }
 
-            board.SetTile(new BoardCell(0, board.Height - 1), 5);
-            if (StackRaiser.TryRaise(board, new[] { 2, 3, 4 }))
+            var riser = new ContinuousStackRiser(0.25f);
+            if (riser.Advance(board, new[] { 2, 3, 4 }, 0.5f) != RiseAdvanceResult.Advancing ||
+                board.GetTile(new BoardCell(0, 0)) != 1)
             {
-                throw new InvalidOperationException("An occupied top row did not stop the stack.");
+                throw new InvalidOperationException("A partial continuous rise mutated the board before completing a row.");
+            }
+
+            board.SetTile(new BoardCell(0, board.Height - 1), 5);
+            riser.Reset();
+            if (riser.Advance(board, new[] { 2, 3, 4 }, 0.25f) != RiseAdvanceResult.CeilingHit)
+            {
+                throw new InvalidOperationException("A top tile did not reach the ceiling after its travel window.");
             }
         }
     }

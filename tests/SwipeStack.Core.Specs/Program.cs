@@ -20,6 +20,9 @@ var specs = new (string Name, Action Run)[]
     ("fast drags stop and fall at the first gap", FastDragsStopAndFallAtFirstGap),
     ("a new row raises the stack", NewRowRaisesTheStack),
     ("an occupied top row ends the raise", OccupiedTopRowEndsTheRaise),
+    ("continuous rising preserves the board before a full row", ContinuousRisePreservesBoardBeforeFullRow),
+    ("continuous rising commits the pending row at one cell", ContinuousRiseCommitsPendingRow),
+    ("a top tile travels before hitting the ceiling", TopTileTravelsBeforeCeilingHit),
 };
 
 var failures = 0;
@@ -271,6 +274,50 @@ static void OccupiedTopRowEndsTheRaise()
     Expect(!raised, "A stack with an occupied top row must not rise.");
     Expect(board.GetTile(new BoardCell(1, 3)) == 5, "A rejected raise must leave the board unchanged.");
     Expect(board.GetTile(new BoardCell(0, 0)) == SwipeBoard.EmptyTile, "A rejected raise must not add a bottom row.");
+}
+
+static void ContinuousRisePreservesBoardBeforeFullRow()
+{
+    var board = new SwipeBoard(3, 4);
+    board.SetTile(new BoardCell(0, 0), 4);
+    var riser = new ContinuousStackRiser(0.25f);
+
+    var result = riser.Advance(board, new[] { 1, 2, 3 }, 0.5f);
+
+    Expect(result == RiseAdvanceResult.Advancing, "A partial rise must remain in progress.");
+    Expect(Math.Abs(riser.Progress - 0.5f) < 0.001f, "The visual rise progress must preserve the partial-cell distance.");
+    Expect(board.GetTile(new BoardCell(0, 0)) == 4, "A partial rise must not mutate the discrete board.");
+    Expect(board.GetTile(new BoardCell(0, 1)) == SwipeBoard.EmptyTile, "The existing row must not tick upward early.");
+}
+
+static void ContinuousRiseCommitsPendingRow()
+{
+    var board = new SwipeBoard(3, 4);
+    board.SetTile(new BoardCell(0, 0), 4);
+    var riser = new ContinuousStackRiser(0.25f);
+
+    riser.Advance(board, new[] { 1, 2, 3 }, 0.6f);
+    var result = riser.Advance(board, new[] { 1, 2, 3 }, 0.4f);
+
+    Expect(result == RiseAdvanceResult.RowCommitted, "A complete cell of travel must commit the pending row.");
+    Expect(Math.Abs(riser.Progress) < 0.001f, "Progress must wrap without a visible jump after the row commits.");
+    Expect(board.GetTile(new BoardCell(0, 0)) == 1, "The revealed row must become the new bottom row.");
+    Expect(board.GetTile(new BoardCell(0, 1)) == 4, "The prior bottom row must finish one row higher.");
+}
+
+static void TopTileTravelsBeforeCeilingHit()
+{
+    var board = new SwipeBoard(3, 4);
+    board.SetTile(new BoardCell(1, 3), 5);
+    var riser = new ContinuousStackRiser(0.25f);
+
+    var warning = riser.Advance(board, new[] { 1, 2, 3 }, 0.1f);
+    var collision = riser.Advance(board, new[] { 1, 2, 3 }, 0.15f);
+
+    Expect(warning == RiseAdvanceResult.Advancing, "Entering the top row must leave a short ceiling-travel window.");
+    Expect(collision == RiseAdvanceResult.CeilingHit, "The run must end when the rising tile reaches the ceiling threshold.");
+    Expect(Math.Abs(riser.Progress - 0.25f) < 0.001f, "The stack must stop at the ceiling collision point.");
+    Expect(board.GetTile(new BoardCell(1, 3)) == 5, "A ceiling collision must not delete or shift the top tile.");
 }
 
 static (SwipeBoard Board, DragInteractionController Input) CreateRowBoard()
