@@ -18,7 +18,8 @@ The browser sandbox remains input-only. The Unity prototype is the playable slic
 1. Touch or press a block to select it.
 2. Drag horizontally across the midpoint between cells to swap with the neighbor.
 3. Continue dragging to perform successive swaps.
-4. Release to end the gesture.
+4. If the block enters an unsupported column, it falls immediately and the gesture ends.
+5. Otherwise, release to end the gesture.
 
 Vertical movement does not swap blocks. A second pointer is ignored while a gesture is active.
 
@@ -47,5 +48,5 @@ Then visit `http://localhost:4173/prototype/`.
 
 ## Status
 
-This is a small playable loop, not a production game. The core passes 16 executable specifications. Unity import, scene validation, desktop rendering, automatic row rising, and Android compilation pass. The user verified that movement works on a physical Android phone; the new match-and-rise build still needs a phone test.
+This is a small playable loop, not a production game. The core passes 18 executable specifications. Unity import, scene validation, desktop rendering, automatic row rising, and Android compilation pass. The user verified that movement works on a physical Android phone and identified a gravity bug in the gameplay build. The rebuilt gravity-fix APK still needs a phone test.
 

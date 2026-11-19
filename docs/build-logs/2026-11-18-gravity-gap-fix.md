@@ -1,0 +1,17 @@
+# Build log — 2026-11-18 — Swipe Stack — gravity across gaps
+
+- **Status:** Verified in the deterministic rules, Unity compilation, and Android packaging. The rebuilt APK has not been tested on a physical phone.
+- **Customer/problem and hypothesis:** The user found a purple block suspended above an empty space after dragging it horizontally. A direct-manipulation puzzle should apply gravity as soon as a moved block becomes unsupported, including during a fast swipe.
+- **What changed:** Gravity now runs even when no match is present. A dragged block falls immediately when it enters an unsupported column, and that gesture ends. Multi-cell swipes stop at the first gap so a fast pointer event cannot carry a block across unsupported space.
+- **What was requested but not shipped:** Falling still resolves instantly without animation. The player cannot continue manipulating a block after it begins falling, and the broader asynchronous Puzzle League-style timing model remains out of scope.
+- **Decision/tradeoffs (and why):** End the gesture when gravity takes control. This keeps touch ownership and board state unambiguous while preserving the mobile-first rule that the player moves blocks directly rather than through a cursor.
+- **Human work/time:** The user tested the prior Android build, reported the gravity defect, and supplied a screenshot. Other human time was not measured.
+- **Agent work/time:** Not measured.
+- **Model/API costs, infra costs, other:** Not measured. No paid infrastructure was added.
+- **Tests actually run/results:** The dependency-free suite passed 18/18 specifications. New coverage verifies that an unsupported block falls without clearing or scoring and that a fast multi-cell drag stops and falls at the first unsupported column. Unity 6000.3.28f1 validation passed. Android packaging produced a 13 MB ARM64 APK with SHA-256 `6d2527af82da076a6f96f7aa198f68ac7d60a82f52969b6d0cab6377c07e12c9`.
+- **What failed/rework/risks:** The first test run exposed a nullable callback compile error, which was corrected. A test fixture initially placed unrelated tiles above gaps; gravity correctly moved them, so the fixture was repaired to isolate the fast-drag behavior. The remaining risk is physical-device behavior because the rebuilt APK has not been phone-tested.
+- **Business/user effect and baseline:** Not measured. The fix restores an expected gameplay invariant but does not establish demand, retention, or comparative preference.
+- **Evidence (commits/PR/issues/screenshots/user feedback):** Local commit `397ec3c`, passing test and Unity logs, the ignored APK hash above, and the user's screenshot showing the suspended purple block. The private GitHub remote is still pending authorization.
+- **Confidentiality/publishing limits:** Private by default. Do not use Pokémon, Nintendo, Puzzle League, Panel de Pon, or Tetris assets or branding. Do not commit APKs, Unity caches, device logs, or the user's screenshot.
+- **Next smallest experiment:** Install the rebuilt APK on the same phone. Slowly drag a block into a gap, then fast-swipe a block across a gap. In both cases it should stop in the first unsupported column, fall immediately, and end the gesture. Recheck matching, row rising, and top-out afterward.
+- **Notion scorecard updated?** Yes. Re-fetched after the write; it records the observed defect, verified local correction, unverified phone behavior, and the slow- and fast-drag retest checklist.

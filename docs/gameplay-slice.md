@@ -5,7 +5,7 @@
 - The board is 6 columns by 12 rows and starts with 7 filled rows.
 - Dragging swaps a selected block horizontally through one or more cells.
 - Three or more matching blocks clear horizontally or vertically.
-- Blocks fall to fill empty space. New matches caused by falling count as another chain wave.
+- Blocks fall to fill empty space, even when no match is made. Dragging a block over a gap makes it fall immediately and ends that gesture. New matches caused by falling count as another chain wave.
 - Each wave scores `cleared blocks × 10 × chain depth`.
 - A full row rises automatically every 6 seconds. **Raise row** advances it immediately.
 - Automatic rising pauses while a block is selected.

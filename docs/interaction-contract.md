@@ -17,6 +17,7 @@ Let a player manipulate a block directly with one finger. The game must not requ
 9. Additional pointers are ignored until the active gesture ends.
 10. Releasing the active pointer clears the selection and resolves matches. Cancelling clears the selection without resolving.
 11. The automatic rise timer pauses during an active gesture. Raising the stack cancels any selection before the board moves.
+12. If a horizontal swap moves the selected block over an empty space, gravity applies immediately and the gesture ends. A fast swipe stops at the first unsupported column rather than carrying the block across the gap.
 
 ## Acceptance checks
 
@@ -27,6 +28,8 @@ Let a player manipulate a block directly with one finger. The game must not requ
 - Board edges and locked cells do not corrupt state.
 - Touching near a block edge does not cause an unintended immediate swap.
 - A second pointer cannot steal the gesture.
+- A block moved into an unsupported column falls immediately, even when no match is made.
+- A fast multi-cell swipe cannot skip over an unsupported column.
 
 ## Not yet specified
 
@@ -36,5 +39,5 @@ Let a player manipulate a block directly with one finger. The game must not requ
 
 ## Current resolution behavior
 
-Matches, falling, and chains resolve immediately after release or a row rise. The player cannot move blocks during that instant resolution. This is a deliberate prototype simplification, not the final Puzzle League-style timing model.
+Unsupported blocks fall as soon as a swap moves them over empty space. Other matches, falling, and chains resolve immediately after release or a row rise. The player cannot move blocks during that instant resolution. This is a deliberate prototype simplification, not the final Puzzle League-style timing model.
 
