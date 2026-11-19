@@ -15,6 +15,8 @@ namespace SwipeStack.Core
             var chainDepth = 0;
             var score = 0;
 
+            ApplyGravity(board);
+
             while (true)
             {
                 var matched = FindMatches(board, out var matchedCount);
@@ -27,10 +29,49 @@ namespace SwipeStack.Core
                 totalCleared += matchedCount;
                 score += matchedCount * 10 * chainDepth;
                 ClearMatches(board, matched);
-                CollapseColumns(board);
+                ApplyGravity(board);
             }
 
             return new ResolutionResult(totalCleared, chainDepth, score);
+        }
+
+        public static int ApplyGravity(SwipeBoard board)
+        {
+            if (board == null)
+            {
+                throw new ArgumentNullException(nameof(board));
+            }
+
+            var movedTiles = 0;
+
+            for (var column = 0; column < board.Width; column += 1)
+            {
+                var writeRow = 0;
+                for (var readRow = 0; readRow < board.Height; readRow += 1)
+                {
+                    var tileId = board.GetTile(new BoardCell(column, readRow));
+                    if (tileId == SwipeBoard.EmptyTile)
+                    {
+                        continue;
+                    }
+
+                    if (writeRow != readRow)
+                    {
+                        board.SetTile(new BoardCell(column, writeRow), tileId);
+                        movedTiles += 1;
+                    }
+
+                    writeRow += 1;
+                }
+
+                while (writeRow < board.Height)
+                {
+                    board.SetTile(new BoardCell(column, writeRow), SwipeBoard.EmptyTile);
+                    writeRow += 1;
+                }
+            }
+
+            return movedTiles;
         }
 
         private static bool[,] FindMatches(SwipeBoard board, out int matchedCount)
@@ -118,33 +159,5 @@ namespace SwipeStack.Core
             }
         }
 
-        private static void CollapseColumns(SwipeBoard board)
-        {
-            for (var column = 0; column < board.Width; column += 1)
-            {
-                var writeRow = 0;
-                for (var readRow = 0; readRow < board.Height; readRow += 1)
-                {
-                    var tileId = board.GetTile(new BoardCell(column, readRow));
-                    if (tileId == SwipeBoard.EmptyTile)
-                    {
-                        continue;
-                    }
-
-                    if (writeRow != readRow)
-                    {
-                        board.SetTile(new BoardCell(column, writeRow), tileId);
-                    }
-
-                    writeRow += 1;
-                }
-
-                while (writeRow < board.Height)
-                {
-                    board.SetTile(new BoardCell(column, writeRow), SwipeBoard.EmptyTile);
-                    writeRow += 1;
-                }
-            }
-        }
     }
 }

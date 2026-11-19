@@ -16,6 +16,8 @@ var specs = new (string Name, Action Run)[]
     ("horizontal matches clear and score", HorizontalMatchesClearAndScore),
     ("vertical matches clear and gravity compacts", VerticalMatchesClearAndGravityCompacts),
     ("falling blocks create scored chains", FallingBlocksCreateScoredChains),
+    ("unsupported blocks fall without a match", UnsupportedBlocksFallWithoutMatch),
+    ("fast drags stop and fall at the first gap", FastDragsStopAndFallAtFirstGap),
     ("a new row raises the stack", NewRowRaisesTheStack),
     ("an occupied top row ends the raise", OccupiedTopRowEndsTheRaise),
 };
@@ -192,6 +194,56 @@ static void FallingBlocksCreateScoredChains()
     Expect(result.ChainDepth == 2, "The falling tiles must produce a two-wave chain.");
     Expect(result.Score == 90, "The first wave scores 30 and the second wave scores 60.");
     Expect(board.GetTile(new BoardCell(0, 0)) == SwipeBoard.EmptyTile, "The chained column must finish empty.");
+}
+
+static void UnsupportedBlocksFallWithoutMatch()
+{
+    var board = new SwipeBoard(3, 5);
+    board.SetTile(new BoardCell(1, 3), 5);
+
+    var result = BoardResolver.Resolve(board);
+
+    Expect(result.TotalCleared == 0, "Falling without a match must not report a clear.");
+    Expect(result.ChainDepth == 0, "Falling without a match must not create a chain wave.");
+    Expect(result.Score == 0, "Falling without a match must not score points.");
+    Expect(board.GetTile(new BoardCell(1, 0)) == 5, "An unsupported tile must fall to the bottom.");
+    Expect(board.GetTile(new BoardCell(1, 3)) == SwipeBoard.EmptyTile, "The unsupported tile's old cell must be empty.");
+}
+
+static void FastDragsStopAndFallAtFirstGap()
+{
+    var board = new SwipeBoard(4, 4);
+    board.SetTile(new BoardCell(0, 0), 2);
+    board.SetTile(new BoardCell(0, 1), 5);
+    board.SetTile(new BoardCell(2, 0), 1);
+    board.SetTile(new BoardCell(2, 1), 3);
+    board.SetTile(new BoardCell(3, 0), 2);
+    board.SetTile(new BoardCell(3, 1), 4);
+    var input = new DragInteractionController(board, 100, 100);
+
+    Expect(input.Begin(7, 50, 150), "Expected the supported tile to be selectable.");
+    var moves = input.Move(7, 360, 150, move =>
+    {
+        var hasEmptyBelow = false;
+        for (var row = 0; row < move.To.Row; row += 1)
+        {
+            hasEmptyBelow |= board.GetTile(new BoardCell(move.To.Column, row)) == SwipeBoard.EmptyTile;
+        }
+
+        if (!hasEmptyBelow)
+        {
+            return true;
+        }
+
+        BoardResolver.ApplyGravity(board);
+        return false;
+    });
+
+    Expect(moves.Count == 1, "A fast drag must stop at the first unsupported destination.");
+    Expect(board.GetTile(new BoardCell(1, 0)) == 5, "The dragged tile must fall in the first unsupported column.");
+    Expect(board.GetTile(new BoardCell(2, 1)) == 3, "The drag must not skip over the gap into a later column.");
+    Expect(board.GetTile(new BoardCell(3, 1)) == 4, "Cells beyond the first gap must remain unchanged.");
+    input.Cancel();
 }
 
 static void NewRowRaisesTheStack()

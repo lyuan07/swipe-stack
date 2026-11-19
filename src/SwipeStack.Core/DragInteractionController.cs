@@ -49,6 +49,15 @@ namespace SwipeStack.Core
 
         public IReadOnlyList<SwapMove> Move(int pointerId, float localX, float localY)
         {
+            return Move(pointerId, localX, localY, _ => true);
+        }
+
+        public IReadOnlyList<SwapMove> Move(
+            int pointerId,
+            float localX,
+            float localY,
+            Func<SwapMove, bool> continueAfterSwap)
+        {
             _ = localY;
 
             if (_activePointerId != pointerId)
@@ -78,6 +87,11 @@ namespace SwipeStack.Core
 
                 moves.Add(move);
                 _selectedCell = neighbor;
+
+                if (!continueAfterSwap(move))
+                {
+                    break;
+                }
             }
 
             return moves;

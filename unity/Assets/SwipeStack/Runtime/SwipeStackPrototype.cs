@@ -200,11 +200,48 @@ namespace SwipeStack.Unity
         private void MovePointer(int pointerId, Vector2 screenPosition)
         {
             var local = ToBoardLocal(screenPosition);
-            var moves = _interaction.Move(pointerId, local.x, local.y);
+            var fell = false;
+            var moves = _interaction.Move(pointerId, local.x, local.y, move =>
+            {
+                if (!HasEmptyBelow(move.To))
+                {
+                    return true;
+                }
+
+                BoardResolver.ApplyGravity(_board);
+                fell = true;
+                return false;
+            });
+
+            if (fell)
+            {
+                _interaction.Cancel();
+                var result = ResolveBoard();
+                if (result.TotalCleared == 0)
+                {
+                    _status = "Block fell";
+                }
+
+                return;
+            }
+
             if (moves.Count > 0)
             {
                 _status = moves.Count == 1 ? "1 swap" : moves.Count + " swaps";
             }
+        }
+
+        private bool HasEmptyBelow(BoardCell cell)
+        {
+            for (var row = 0; row < cell.Row; row += 1)
+            {
+                if (_board.GetTile(new BoardCell(cell.Column, row)) == SwipeBoard.EmptyTile)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void EndPointer(int pointerId, bool canceled)
