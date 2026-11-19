@@ -5,15 +5,15 @@
 - The board is 6 columns by 12 rows and starts with 7 filled rows.
 - Dragging swaps a selected block horizontally through one or more cells.
 - Three or more matching blocks clear horizontally or vertically.
-- Blocks fall to fill empty space, even when no match is made. Dragging a block over a gap makes it fall immediately and ends that gesture. New matches caused by falling count as another chain wave.
+- Blocks fall to fill empty space, even when no match is made. Dragging a block over a gap ends that gesture, then the block visibly falls into place. Input pauses during the short fall animation. New matches caused by falling count as another chain wave.
 - Each wave scores `cleared blocks × 10 × chain depth`.
-- A full row rises automatically every 6 seconds. **Raise row** advances it immediately.
+- The board moves upward continuously, revealing the next row from below over 6 seconds. **Raise row** accelerates the current transition to 0.45 seconds instead of moving the board instantly.
 - Automatic rising pauses while a block is selected.
-- A rise is rejected, and the run ends, when any block occupies the top row.
+- Entering the top row triggers a ceiling warning rather than an immediate loss. The run ends after that row travels another 0.25 cell into the ceiling, about 1.5 seconds at normal speed.
 - **Reset** starts a new deterministic board with score zero.
 
 New rows avoid creating an immediate horizontal or vertical three-block match. Matches created by the existing board after the rise still resolve normally.
 
 ## Deliberate prototype limits
 
-Clears and gravity resolve instantly. There are no falling animations or windows for moving blocks during another match, so the timing is not yet faithful to Pokémon Puzzle League. The rise speed is fixed. Combo bonuses, top-out grace time, sound, haptics, local best score, accessibility alternatives, CPU opponents, garbage attacks, and online play remain out of scope.
+Match and chain state still resolves immediately. Remaining blocks use a short fall animation, but chain waves are not animated separately and the player cannot move blocks during a fall. The timing is therefore not yet faithful to Pokémon Puzzle League. The rise speed and 0.25-cell ceiling distance are prototype tuning values. Combo bonuses, sound, haptics, local best score, accessibility alternatives, CPU opponents, garbage attacks, and online play remain out of scope.
