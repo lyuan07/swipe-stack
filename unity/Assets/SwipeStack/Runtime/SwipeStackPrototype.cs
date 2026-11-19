@@ -109,47 +109,70 @@ namespace SwipeStack.Unity
             {
                 for (var column = 0; column < Columns; column += 1)
                 {
-                    var cellRect = new Rect(
-                        column * cellSize,
-                        boardRect.height - (row + 1) * cellSize - risePixels,
-                        cellSize,
-                        cellSize);
+                    DrawCellBackground(GetCellRect(column, row, boardRect.height, cellSize, risePixels));
+                }
+            }
 
+            for (var row = -1; row < Rows; row += 1)
+            {
+                for (var column = 0; column < Columns; column += 1)
+                {
+                    var cellRect = GetCellRect(column, row, boardRect.height, cellSize, risePixels);
                     if (row < 0)
                     {
-                        DrawPendingCell(column, cellRect);
+                        DrawPendingTile(column, cellRect);
                     }
                     else
                     {
-                        DrawCell(new BoardCell(column, row), cellRect, cellSize);
+                        DrawBoardTile(new BoardCell(column, row), cellRect, cellSize);
                     }
                 }
             }
             GUI.EndGroup();
 
-            var gap = 8f;
-            var buttonWidth = (boardRect.width - gap) * 0.5f;
-            if (GUI.Button(new Rect(boardRect.x, boardRect.yMax + 14f, buttonWidth, 42f), "Reset"))
+            if (!_gameOver)
             {
-                ResetBoard();
+                var gap = 8f;
+                var buttonWidth = (boardRect.width - gap) * 0.5f;
+                if (GUI.Button(new Rect(boardRect.x, boardRect.yMax + 14f, buttonWidth, 42f), "Reset"))
+                {
+                    ResetBoard();
+                }
+
+                var previousEnabled = GUI.enabled;
+                GUI.enabled = !_manualRaise && !IsFallAnimating && !_interaction.IsDragging;
+                if (GUI.Button(new Rect(boardRect.x + buttonWidth + gap, boardRect.yMax + 14f, buttonWidth, 42f), "Raise row"))
+                {
+                    _manualRaise = true;
+                    _status = "Raising…";
+                }
+                GUI.enabled = previousEnabled;
             }
 
-            var previousEnabled = GUI.enabled;
-            GUI.enabled = !_gameOver && !_manualRaise && !IsFallAnimating && !_interaction.IsDragging;
-            if (GUI.Button(new Rect(boardRect.x + buttonWidth + gap, boardRect.yMax + 14f, buttonWidth, 42f), "Raise row"))
+            if (_gameOver)
             {
-                _manualRaise = true;
-                _status = "Raising…";
+                DrawGameOverDialog();
             }
-            GUI.enabled = previousEnabled;
         }
 
-        private void DrawCell(BoardCell cell, Rect cellRect, float cellSize)
+        private static Rect GetCellRect(int column, int row, float boardHeight, float cellSize, float risePixels)
+        {
+            return new Rect(
+                column * cellSize,
+                boardHeight - (row + 1) * cellSize - risePixels,
+                cellSize,
+                cellSize);
+        }
+
+        private static void DrawCellBackground(Rect cellRect)
         {
             DrawSolidRect(
                 new Rect(cellRect.x + 1f, cellRect.y + 1f, cellRect.width - 2f, cellRect.height - 2f),
                 new Color(0.17f, 0.21f, 0.29f));
+        }
 
+        private void DrawBoardTile(BoardCell cell, Rect cellRect, float cellSize)
+        {
             var tileId = _board.GetTile(cell);
             if (tileId == SwipeBoard.EmptyTile)
             {
@@ -173,16 +196,42 @@ namespace SwipeStack.Unity
             GUI.Label(tileRect, tileId.ToString(), _tileStyle);
         }
 
-        private void DrawPendingCell(int column, Rect cellRect)
+        private void DrawPendingTile(int column, Rect cellRect)
         {
-            DrawSolidRect(
-                new Rect(cellRect.x + 1f, cellRect.y + 1f, cellRect.width - 2f, cellRect.height - 2f),
-                new Color(0.17f, 0.21f, 0.29f));
-
             var tileId = _pendingBottomRow[column];
             var tileRect = new Rect(cellRect.x + 4f, cellRect.y + 4f, cellRect.width - 8f, cellRect.height - 8f);
             DrawSolidRect(tileRect, TileColors[tileId]);
             GUI.Label(tileRect, tileId.ToString(), _tileStyle);
+        }
+
+        private void DrawGameOverDialog()
+        {
+            DrawSolidRect(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.68f));
+
+            var dialogWidth = Mathf.Min(340f, Screen.width - 48f);
+            var dialogHeight = 210f;
+            var dialogRect = new Rect(
+                (Screen.width - dialogWidth) * 0.5f,
+                (Screen.height - dialogHeight) * 0.5f,
+                dialogWidth,
+                dialogHeight);
+
+            DrawSolidRect(dialogRect, new Color(0.10f, 0.14f, 0.22f));
+            GUI.Label(
+                new Rect(dialogRect.x + 20f, dialogRect.y + 24f, dialogRect.width - 40f, 46f),
+                "Game over",
+                _titleStyle);
+            GUI.Label(
+                new Rect(dialogRect.x + 20f, dialogRect.y + 78f, dialogRect.width - 40f, 28f),
+                "Score " + _score,
+                _statusStyle);
+
+            if (GUI.Button(
+                    new Rect(dialogRect.x + 24f, dialogRect.yMax - 70f, dialogRect.width - 48f, 46f),
+                    "Restart"))
+            {
+                ResetBoard();
+            }
         }
 
         private static void DrawSolidRect(Rect rect, Color color)

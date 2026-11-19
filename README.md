@@ -34,7 +34,7 @@ Vertical movement does not swap blocks. A second pointer is ignored while a gest
 
 Build outputs stay under the ignored `unity/Builds/` directory. Do not commit APKs or desktop applications.
 
-The Unity project targets editor `6000.3.28f1` and lives in `unity/`. Open `unity/Assets/SwipeStack/Scenes/TouchPrototype.unity`, enter Play Mode, then drag numbered blocks horizontally to make matches. The stack moves upward continuously, revealing one row every six seconds. **Raise row** accelerates that transition. The board, gesture, match, gravity, chain, and rising rules come from the local `SwipeStack.Core` package.
+The Unity project targets editor `6000.3.28f1` and lives in `unity/`. Open `unity/Assets/SwipeStack/Scenes/TouchPrototype.unity`, enter Play Mode, then drag numbered blocks horizontally to make matches. The stack moves upward continuously, revealing one row every six seconds. **Raise row** accelerates that transition. When the stack reaches the ceiling, a **Game over** dialog pauses play and **Restart** resets the board, score, rise, and input state. The board, gesture, match, gravity, chain, and rising rules come from the local `SwipeStack.Core` package.
 
 ## Open the sandbox
 
@@ -48,5 +48,5 @@ Then visit `http://localhost:4173/prototype/`.
 
 ## Status
 
-This is a small playable loop, not a production game. The core passes 21 executable specifications. Unity import, scene validation, desktop rendering, continuous rising, ceiling collision, and Android compilation pass. The user verified that movement works on a physical Android phone and identified the gravity defect that the prior build corrected. The new motion-polish APK still needs a phone test, including direct observation of falling blocks.
+This is a small playable loop, not a production game. The core passes 21 executable specifications. Unity import, scene validation, desktop rendering, continuous rising, ceiling collision, and Android compilation pass. The user verified that movement works on a physical Android phone, then supplied a recording showing that cell backgrounds hid most of a falling tile. The renderer now draws every board background before drawing any tile, so a falling block remains whole. The new APK still needs a phone test of that visual fix and the game-over restart flow.
 

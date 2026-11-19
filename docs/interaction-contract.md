@@ -18,6 +18,7 @@ Let a player manipulate a block directly with one finger. The game must not requ
 10. Releasing the active pointer clears the selection and resolves matches. Cancelling clears the selection without resolving.
 11. The automatic rise timer pauses during an active gesture. Raising the stack cancels any selection before the board moves.
 12. If a horizontal swap moves the selected block over an empty space, the gesture ends and the block visibly falls. A fast swipe stops at the first unsupported column rather than carrying the block across the gap.
+13. Game over blocks board input. **Restart** creates a fresh run and restores input.
 
 ## Acceptance checks
 
@@ -30,6 +31,7 @@ Let a player manipulate a block directly with one finger. The game must not requ
 - A second pointer cannot steal the gesture.
 - A block moved into an unsupported column visibly falls, even when no match is made.
 - A fast multi-cell swipe cannot skip over an unsupported column.
+- The game-over dialog prevents board manipulation, and **Restart** clears the terminal state.
 
 ## Not yet specified
 
