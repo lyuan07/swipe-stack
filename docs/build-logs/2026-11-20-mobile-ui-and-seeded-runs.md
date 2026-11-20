@@ -14,4 +14,4 @@
 - **Evidence (commits/PR/issues/screenshots/user feedback):** Passing local test and Unity logs, desktop visual QA, the private user screenshot, the ignored APK hash above, and the private Google Drive delivery file after replacement. The private GitHub remote is still not configured.
 - **Confidentiality/publishing limits:** Private by default. Do not commit APKs, Unity caches, device logs, or the private screenshot. Do not use licensed puzzle-game assets or branding.
 - **Next smallest experiment:** Install the replacement APK. Confirm control and dialog sizing, start or restart at least three runs to check board variation, and verify Restart creates a responsive board with score zero.
-- **Notion scorecard updated?** No — pending the verified Notion update for this milestone.
+- **Notion scorecard updated?** Yes. Re-fetched after the write; the project home, gameplay and design, versions and testing, and decisions pages record the current build, seeded-run choice, evidence, and phone acceptance test.
