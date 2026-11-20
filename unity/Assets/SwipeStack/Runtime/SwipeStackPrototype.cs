@@ -33,7 +33,16 @@ namespace SwipeStack.Unity
         private GUIStyle _tileStyle;
         private GUIStyle _statusStyle;
         private GUIStyle _titleStyle;
-        private System.Random _random;
+        private GUIStyle _secondaryButtonStyle;
+        private GUIStyle _primaryButtonStyle;
+        private GUIStyle _dialogBackgroundStyle;
+        private GUIStyle _dialogShadowStyle;
+        private GUIStyle _dialogTitleStyle;
+        private GUIStyle _dialogScoreStyle;
+        private GUIStyle _dialogCaptionStyle;
+        private float _styleScale;
+        private SeededRunGenerator _runGenerator;
+        private int _runSeed;
         private ContinuousStackRiser _riser;
         private int[] _pendingBottomRow;
         private bool _manualRaise;
@@ -43,13 +52,15 @@ namespace SwipeStack.Unity
         private int _score;
         private bool _gameOver;
 
+        public int CurrentRunSeed => _runSeed;
+
         private void Awake()
         {
             Application.targetFrameRate = 60;
 #if UNITY_EDITOR || UNITY_STANDALONE
             Application.runInBackground = true;
 #endif
-            ResetBoard();
+            StartNewRun();
         }
 
         private void Update()
@@ -132,16 +143,27 @@ namespace SwipeStack.Unity
 
             if (!_gameOver)
             {
-                var gap = 8f;
+                var uiScale = GetUiScale();
+                var gap = 12f * uiScale;
                 var buttonWidth = (boardRect.width - gap) * 0.5f;
-                if (GUI.Button(new Rect(boardRect.x, boardRect.yMax + 14f, buttonWidth, 42f), "Reset"))
+                var buttonHeight = 56f * uiScale;
+                var buttonY = Mathf.Min(
+                    boardRect.yMax + 10f * uiScale,
+                    Screen.height - buttonHeight - 10f * uiScale);
+                if (GUI.Button(
+                        new Rect(boardRect.x, buttonY, buttonWidth, buttonHeight),
+                        "New game",
+                        _secondaryButtonStyle))
                 {
-                    ResetBoard();
+                    StartNewRun();
                 }
 
                 var previousEnabled = GUI.enabled;
                 GUI.enabled = !_manualRaise && !IsFallAnimating && !_interaction.IsDragging;
-                if (GUI.Button(new Rect(boardRect.x + buttonWidth + gap, boardRect.yMax + 14f, buttonWidth, 42f), "Raise row"))
+                if (GUI.Button(
+                        new Rect(boardRect.x + buttonWidth + gap, buttonY, buttonWidth, buttonHeight),
+                        "Raise row",
+                        _primaryButtonStyle))
                 {
                     _manualRaise = true;
                     _status = "Raising…";
@@ -208,29 +230,56 @@ namespace SwipeStack.Unity
         {
             DrawSolidRect(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.68f));
 
-            var dialogWidth = Mathf.Min(340f, Screen.width - 48f);
-            var dialogHeight = 210f;
+            var uiScale = GetUiScale();
+            var dialogWidth = Mathf.Min(Screen.width * 0.88f, 420f * uiScale);
+            var dialogHeight = 280f * uiScale;
             var dialogRect = new Rect(
                 (Screen.width - dialogWidth) * 0.5f,
                 (Screen.height - dialogHeight) * 0.5f,
                 dialogWidth,
                 dialogHeight);
 
-            DrawSolidRect(dialogRect, new Color(0.10f, 0.14f, 0.22f));
+            var shadowOffset = 6f * uiScale;
+            GUI.Box(
+                new Rect(dialogRect.x, dialogRect.y + shadowOffset, dialogRect.width, dialogRect.height),
+                GUIContent.none,
+                _dialogShadowStyle);
+            GUI.Box(dialogRect, GUIContent.none, _dialogBackgroundStyle);
             GUI.Label(
-                new Rect(dialogRect.x + 20f, dialogRect.y + 24f, dialogRect.width - 40f, 46f),
+                new Rect(
+                    dialogRect.x + 24f * uiScale,
+                    dialogRect.y + 30f * uiScale,
+                    dialogRect.width - 48f * uiScale,
+                    48f * uiScale),
                 "Game over",
-                _titleStyle);
+                _dialogTitleStyle);
             GUI.Label(
-                new Rect(dialogRect.x + 20f, dialogRect.y + 78f, dialogRect.width - 40f, 28f),
+                new Rect(
+                    dialogRect.x + 24f * uiScale,
+                    dialogRect.y + 86f * uiScale,
+                    dialogRect.width - 48f * uiScale,
+                    30f * uiScale),
                 "Score " + _score,
-                _statusStyle);
+                _dialogScoreStyle);
+            GUI.Label(
+                new Rect(
+                    dialogRect.x + 24f * uiScale,
+                    dialogRect.y + 122f * uiScale,
+                    dialogRect.width - 48f * uiScale,
+                    28f * uiScale),
+                "Your stack reached the ceiling",
+                _dialogCaptionStyle);
 
             if (GUI.Button(
-                    new Rect(dialogRect.x + 24f, dialogRect.yMax - 70f, dialogRect.width - 48f, 46f),
-                    "Restart"))
+                    new Rect(
+                        dialogRect.x + 24f * uiScale,
+                        dialogRect.yMax - 82f * uiScale,
+                        dialogRect.width - 48f * uiScale,
+                        58f * uiScale),
+                    "Restart",
+                    _primaryButtonStyle))
             {
-                ResetBoard();
+                StartNewRun();
             }
         }
 
@@ -399,7 +448,7 @@ namespace SwipeStack.Unity
             {
                 _manualRaise = false;
                 var resolution = ResolveBoard();
-                _pendingBottomRow = CreateBottomRow();
+                _pendingBottomRow = _runGenerator.CreateNextRow();
                 if (resolution.TotalCleared == 0)
                 {
                     _status = "Stack rose";
@@ -528,30 +577,16 @@ namespace SwipeStack.Unity
 
         private bool IsFallAnimating => _fallOriginRows.Count > 0 && _fallElapsed < _fallDuration;
 
-        private int[] CreateBottomRow()
+        private void StartNewRun()
         {
-            var row = new int[Columns];
-            for (var column = 0; column < Columns; column += 1)
-            {
-                int candidate;
-                do
-                {
-                    candidate = _random.Next(1, TileColors.Length);
-                }
-                while ((column >= 2 && row[column - 1] == candidate && row[column - 2] == candidate) ||
-                       (_board.GetTile(new BoardCell(column, 0)) == candidate &&
-                        _board.GetTile(new BoardCell(column, 1)) == candidate));
-
-                row[column] = candidate;
-            }
-
-            return row;
+            StartRunWithSeed(System.Guid.NewGuid().GetHashCode());
         }
 
-        private void ResetBoard()
+        public void StartRunWithSeed(int seed)
         {
+            _runSeed = seed;
             _board = new SwipeBoard(Columns, Rows);
-            _random = new System.Random(7421);
+            _runGenerator = new SeededRunGenerator(seed, Columns, TileColors.Length - 1);
             _riser = new ContinuousStackRiser(CeilingTravelFraction);
             _score = 0;
             _gameOver = false;
@@ -559,28 +594,33 @@ namespace SwipeStack.Unity
             _fallOriginRows.Clear();
             _fallElapsed = 0f;
             _fallDuration = 0f;
+            var initialRows = _runGenerator.CreateInitialRows(FilledRows);
             for (var row = 0; row < FilledRows; row += 1)
             {
                 for (var column = 0; column < Columns; column += 1)
                 {
-                    _board.SetTile(new BoardCell(column, row), ((column * 2 + row * 3) % 5) + 1);
+                    _board.SetTile(new BoardCell(column, row), initialRows[column, row]);
                 }
             }
 
-            _pendingBottomRow = CreateBottomRow();
+            _pendingBottomRow = _runGenerator.CreateNextRow();
 
             var boardRect = GetBoardRect();
             var cellSize = boardRect.width / Columns;
             _interaction = new DragInteractionController(_board, cellSize, cellSize);
             _status = "Drag blocks to match 3";
+            Debug.Log("Swipe Stack run seed: " + _runSeed);
         }
 
         private void EnsureStyles()
         {
-            if (_tileStyle != null)
+            var uiScale = GetUiScale();
+            if (_tileStyle != null && Mathf.Abs(_styleScale - uiScale) < 0.01f)
             {
                 return;
             }
+
+            _styleScale = uiScale;
 
             _tileStyle = new GUIStyle(GUI.skin.label)
             {
@@ -604,6 +644,108 @@ namespace SwipeStack.Unity
                 fontSize = 16,
             };
             _statusStyle.normal.textColor = new Color(0.76f, 0.82f, 0.92f);
+
+            _secondaryButtonStyle = CreateButtonStyle(
+                new Color(0.16f, 0.21f, 0.31f),
+                new Color(0.21f, 0.27f, 0.39f),
+                uiScale);
+            _primaryButtonStyle = CreateButtonStyle(
+                new Color(0.24f, 0.48f, 0.95f),
+                new Color(0.19f, 0.39f, 0.82f),
+                uiScale);
+
+            _dialogBackgroundStyle = CreatePanelStyle(new Color(0.10f, 0.14f, 0.22f, 1f));
+            _dialogShadowStyle = CreatePanelStyle(new Color(0f, 0f, 0f, 0.34f));
+
+            _dialogTitleStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.RoundToInt(30f * uiScale),
+                fontStyle = FontStyle.Bold,
+            };
+            _dialogTitleStyle.normal.textColor = Color.white;
+
+            _dialogScoreStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.RoundToInt(20f * uiScale),
+                fontStyle = FontStyle.Bold,
+            };
+            _dialogScoreStyle.normal.textColor = new Color(0.84f, 0.89f, 0.98f);
+
+            _dialogCaptionStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.RoundToInt(15f * uiScale),
+            };
+            _dialogCaptionStyle.normal.textColor = new Color(0.66f, 0.73f, 0.84f);
+        }
+
+        private static GUIStyle CreateButtonStyle(Color normalColor, Color pressedColor, float uiScale)
+        {
+            var style = new GUIStyle(GUI.skin.button)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.RoundToInt(18f * uiScale),
+                fontStyle = FontStyle.Bold,
+                border = new RectOffset(22, 22, 22, 22),
+                padding = new RectOffset(12, 12, 4, 4),
+            };
+            style.normal.background = CreateRoundedTexture(normalColor);
+            style.hover.background = CreateRoundedTexture(normalColor);
+            style.active.background = CreateRoundedTexture(pressedColor);
+            style.focused.background = style.normal.background;
+            style.normal.textColor = Color.white;
+            style.hover.textColor = Color.white;
+            style.active.textColor = Color.white;
+            style.focused.textColor = Color.white;
+            return style;
+        }
+
+        private static GUIStyle CreatePanelStyle(Color color)
+        {
+            var style = new GUIStyle
+            {
+                border = new RectOffset(22, 22, 22, 22),
+            };
+            style.normal.background = CreateRoundedTexture(color);
+            return style;
+        }
+
+        private static Texture2D CreateRoundedTexture(Color color)
+        {
+            const int size = 64;
+            const float radius = 18f;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                hideFlags = HideFlags.HideAndDontSave,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+
+            var pixels = new Color[size * size];
+            var half = size * 0.5f;
+            var inner = half - radius;
+            for (var y = 0; y < size; y += 1)
+            {
+                for (var x = 0; x < size; x += 1)
+                {
+                    var dx = Mathf.Max(Mathf.Abs(x + 0.5f - half) - inner, 0f);
+                    var dy = Mathf.Max(Mathf.Abs(y + 0.5f - half) - inner, 0f);
+                    pixels[y * size + x] = dx * dx + dy * dy <= radius * radius
+                        ? color
+                        : new Color(color.r, color.g, color.b, 0f);
+                }
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+            return texture;
+        }
+
+        private static float GetUiScale()
+        {
+            return Mathf.Clamp(Screen.width / 390f, 1f, 2.25f);
         }
     }
 }

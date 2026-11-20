@@ -23,6 +23,9 @@ var specs = new (string Name, Action Run)[]
     ("continuous rising preserves the board before a full row", ContinuousRisePreservesBoardBeforeFullRow),
     ("continuous rising commits the pending row at one cell", ContinuousRiseCommitsPendingRow),
     ("a top tile travels before hitting the ceiling", TopTileTravelsBeforeCeilingHit),
+    ("the same run seed reproduces the board and rising rows", SameSeedReproducesRun),
+    ("different run seeds produce different boards", DifferentSeedsProduceDifferentBoards),
+    ("seeded runs avoid automatic three-tile matches", SeededRunsAvoidAutomaticMatches),
 };
 
 var failures = 0;
@@ -320,6 +323,79 @@ static void TopTileTravelsBeforeCeilingHit()
     Expect(board.GetTile(new BoardCell(1, 3)) == 5, "A ceiling collision must not delete or shift the top tile.");
 }
 
+static void SameSeedReproducesRun()
+{
+    var first = new SeededRunGenerator(18427, 6, 5);
+    var second = new SeededRunGenerator(18427, 6, 5);
+    var firstBoard = first.CreateInitialRows(7);
+    var secondBoard = second.CreateInitialRows(7);
+
+    ExpectGridEqual(firstBoard, secondBoard, "The same seed must reproduce the starting board.");
+    for (var index = 0; index < 12; index += 1)
+    {
+        ExpectIntSequence(
+            first.CreateNextRow(),
+            second.CreateNextRow(),
+            "The same seed must reproduce every rising row.");
+    }
+}
+
+static void DifferentSeedsProduceDifferentBoards()
+{
+    var first = new SeededRunGenerator(18427, 6, 5).CreateInitialRows(7);
+    var second = new SeededRunGenerator(91843, 6, 5).CreateInitialRows(7);
+    var differenceFound = false;
+
+    for (var row = 0; row < first.GetLength(1); row += 1)
+    {
+        for (var column = 0; column < first.GetLength(0); column += 1)
+        {
+            differenceFound |= first[column, row] != second[column, row];
+        }
+    }
+
+    Expect(differenceFound, "Different seeds should not start with the same board.");
+}
+
+static void SeededRunsAvoidAutomaticMatches()
+{
+    var generator = new SeededRunGenerator(7421, 6, 5);
+    var board = generator.CreateInitialRows(7);
+
+    for (var row = 0; row < board.GetLength(1); row += 1)
+    {
+        for (var column = 0; column < board.GetLength(0); column += 1)
+        {
+            var tile = board[column, row];
+            Expect(
+                column < 2 || board[column - 1, row] != tile || board[column - 2, row] != tile,
+                "The starting board must not contain a horizontal match.");
+            Expect(
+                row < 2 || board[column, row - 1] != tile || board[column, row - 2] != tile,
+                "The starting board must not contain a vertical match.");
+        }
+    }
+
+    var bottom = CopyGridRow(board, 0);
+    var second = CopyGridRow(board, 1);
+    for (var index = 0; index < 20; index += 1)
+    {
+        var row = generator.CreateNextRow();
+        for (var column = 0; column < row.Length; column += 1)
+        {
+            Expect(
+                column < 2 || row[column - 1] != row[column] || row[column - 2] != row[column],
+                "A rising row must not contain a horizontal match.");
+            Expect(
+                bottom[column] != row[column] || second[column] != row[column],
+                "The generated row stream must not contain a vertical match.");
+        }
+
+        second = bottom;
+        bottom = row;
+    }
+}
+
 static (SwipeBoard Board, DragInteractionController Input) CreateRowBoard()
 {
     var board = new SwipeBoard(4, 4);
@@ -339,6 +415,39 @@ static void ExpectSequence(SwipeBoard board, params int[] expected)
         var actual = board.GetTile(new BoardCell(column, 0));
         Expect(actual == expected[column], $"Column {column}: expected {expected[column]}, got {actual}.");
     }
+}
+
+static void ExpectIntSequence(int[] actual, int[] expected, string message)
+{
+    Expect(actual.Length == expected.Length, message);
+    for (var index = 0; index < actual.Length; index += 1)
+    {
+        Expect(actual[index] == expected[index], message);
+    }
+}
+
+static void ExpectGridEqual(int[,] actual, int[,] expected, string message)
+{
+    Expect(actual.GetLength(0) == expected.GetLength(0), message);
+    Expect(actual.GetLength(1) == expected.GetLength(1), message);
+    for (var row = 0; row < actual.GetLength(1); row += 1)
+    {
+        for (var column = 0; column < actual.GetLength(0); column += 1)
+        {
+            Expect(actual[column, row] == expected[column, row], message);
+        }
+    }
+}
+
+static int[] CopyGridRow(int[,] grid, int row)
+{
+    var copy = new int[grid.GetLength(0)];
+    for (var column = 0; column < copy.Length; column += 1)
+    {
+        copy[column] = grid[column, row];
+    }
+
+    return copy;
 }
 
 static void Expect(bool condition, string message)

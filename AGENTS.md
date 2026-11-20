@@ -6,16 +6,15 @@ Build and test an original, mobile-first rising-stack puzzle game. The defining 
 
 ## Current milestone
 
-Validate the touch interaction before implementing the full puzzle loop:
+Polish and phone-test the playable loop:
 
-- Portrait 6×12 board.
-- Touch a block to select it.
-- Drag horizontally to swap it with adjacent blocks.
-- Continue dragging to move it through multiple cells.
-- Ignore vertical motion and unrelated pointers.
-- Use original placeholder visuals.
+- Keep direct touch movement as the defining interaction.
+- Make controls and terminal states readable at mobile pixel densities.
+- Give each new run a different seeded board and rising-row sequence.
+- Preserve exact seed replay so a future multiplayer mode can give both players the same board and row stream.
+- Keep original placeholder visuals until the interaction and product gap are validated.
 
-Matching, gravity, rising rows, scoring, characters, progression, advertising, online play, and licensed assets are out of scope for this milestone.
+Online play, characters, progression, advertising, and licensed assets remain out of scope.
 
 ## Engineering rules
 
