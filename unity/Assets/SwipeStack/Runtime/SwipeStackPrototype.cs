@@ -39,7 +39,6 @@ namespace SwipeStack.Unity
         private GUIStyle _dialogShadowStyle;
         private GUIStyle _dialogTitleStyle;
         private GUIStyle _dialogScoreStyle;
-        private GUIStyle _dialogCaptionStyle;
         private float _styleScale;
         private SeededRunGenerator _runGenerator;
         private int _runSeed;
@@ -232,7 +231,7 @@ namespace SwipeStack.Unity
 
             var uiScale = GetUiScale();
             var dialogWidth = Mathf.Min(Screen.width * 0.88f, 420f * uiScale);
-            var dialogHeight = 280f * uiScale;
+            var dialogHeight = 245f * uiScale;
             var dialogRect = new Rect(
                 (Screen.width - dialogWidth) * 0.5f,
                 (Screen.height - dialogHeight) * 0.5f,
@@ -261,15 +260,6 @@ namespace SwipeStack.Unity
                     30f * uiScale),
                 "Score " + _score,
                 _dialogScoreStyle);
-            GUI.Label(
-                new Rect(
-                    dialogRect.x + 24f * uiScale,
-                    dialogRect.y + 122f * uiScale,
-                    dialogRect.width - 48f * uiScale,
-                    28f * uiScale),
-                "Your stack reached the ceiling",
-                _dialogCaptionStyle);
-
             if (GUI.Button(
                     new Rect(
                         dialogRect.x + 24f * uiScale,
@@ -673,12 +663,6 @@ namespace SwipeStack.Unity
             };
             _dialogScoreStyle.normal.textColor = new Color(0.84f, 0.89f, 0.98f);
 
-            _dialogCaptionStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = Mathf.RoundToInt(15f * uiScale),
-            };
-            _dialogCaptionStyle.normal.textColor = new Color(0.66f, 0.73f, 0.84f);
         }
 
         private static GUIStyle CreateButtonStyle(Color normalColor, Color pressedColor, float uiScale)
