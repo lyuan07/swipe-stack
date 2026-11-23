@@ -14,4 +14,4 @@
 - **Evidence:** [Private GitHub repository](https://github.com/lyuan07/swipe-stack), pushed source commit `25679a2`, fresh-clone test output, and this build log.
 - **Confidentiality/publishing limits:** Private by default. Do not commit APKs, Unity caches, device logs, private recordings, or sensitive screenshots. Do not use licensed puzzle-game assets or branding.
 - **Next smallest experiment:** Clone the repository on the Mac Studio, install Unity `6000.3.28f1`, and run the repository's .NET, Unity validation, macOS, and Android build checks.
-- **Notion scorecard updated?** Pending at the time this file was created.
+- **Notion scorecard updated?** Yes. The project home now links the private repository, the versions page records the remote and fresh-clone evidence, and both pages were fetched after the write.
