@@ -1,0 +1,22 @@
+meta:
+  workdir: "."
+  type: [game]
+  purpose: "Original touch-first rising-stack puzzle."
+
+methodology:
+  version: "2.1.0"
+
+stack:
+  lang: C#
+  image: mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim
+  testing: [.NET]
+
+verify:
+  - label: test
+    command: dotnet run --project tests/SwipeStack.Core.Specs/SwipeStack.Core.Specs.csproj
+
+gate: project
+
+quality:
+  principles: [small-changes, regression-tests, no-secrets]
+  scope: "Use the repository's AGENTS.md and record any Unity or device checks still needed."
